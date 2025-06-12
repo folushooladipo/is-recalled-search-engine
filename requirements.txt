@@ -1,0 +1,6 @@
+certifi==2025.4.26
+cffi==1.17.1
+cryptography==44.0.3
+pycparser==2.22
+pywatchman==2.0.0
+wheel==0.45.1

@@ -1,0 +1,6 @@
+.venv
+.DS_Store
+chroma/
+__pycache__/
+.env
+todo.fyi
