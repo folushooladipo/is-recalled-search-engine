@@ -21,7 +21,6 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
 
     error_details: dict[str, str] = []
     for error in errors:
-        print("error is:", error)
         key = ".".join(map(error["loc"], str))
         value = error["msg"]
         error_details.append({key: value})
@@ -54,7 +53,6 @@ KNOWN_RECALL_PUBLISHERS = {"www.gov.uk": True, "recalls-rappels.canada.ca": True
 )
 async def process_recall_notice(body: CreateChatBody):
     domain = body.url.host
-    print("domain", domain)
     is_known_publisher = (
         domain in KNOWN_RECALL_PUBLISHERS and KNOWN_RECALL_PUBLISHERS[domain]
     )
