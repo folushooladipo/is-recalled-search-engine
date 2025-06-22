@@ -1,15 +1,50 @@
-from fastapi import FastAPI
-from pydantic import BaseModel
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
+from pydantic import BaseModel, HttpUrl, field_validator
 from src.controllers.process_recall import process_recall
 
 app = FastAPI(
     title="is-recalled Backend", version="1.0.0", description="Backend for is-recalled"
 )
 
+
+@app.exception_handler(StarletteHTTPException)
+async def http_exception_handler(request: Request, exc: StarletteHTTPException):
+    return JSONResponse({"error": exc.detail}, status_code=exc.status_code)
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_exception_handler(request: Request, exc: RequestValidationError):
+    errors = exc.errors()
+
+    error_details: dict[str, str] = []
+    for error in errors:
+        print("error is:", error)
+        key = ".".join(map(error["loc"], str))
+        value = error["msg"]
+        error_details.append({key: value})
+
+    return JSONResponse(
+        {"error": "Validation error", "details": error_details}, status_code=400
+    )
+
+
 API_v1 = "/api/v1"
 
+
 class CreateChatBody(BaseModel):
-    query: str | None = None
+    url: HttpUrl
+
+    @field_validator("url")
+    def check_url(cls, some_string: HttpUrl):
+        assert some_string.scheme == "https", "URL must use HTTPS."
+        return some_string
+
+
+KNOWN_RECALL_PUBLISHERS = {"www.gov.uk": True, "recalls-rappels.canada.ca": True}
+
 
 @app.post(
     f"{API_v1}/recall",
@@ -17,11 +52,17 @@ class CreateChatBody(BaseModel):
     summary="Process a recall notice",
     description="Process a recall notice from a reputable organization.",
 )
-async def recall(body: CreateChatBody):
-    if not body.query:
-        return {"message": "Query is required"}
-    process_recall(body.query)
-    return {"message": "Recall saved"}
+async def process_recall_notice(body: CreateChatBody):
+    domain = body.url.host
+    print("domain", domain)
+    is_known_publisher = (
+        domain in KNOWN_RECALL_PUBLISHERS and KNOWN_RECALL_PUBLISHERS[domain]
+    )
+    if not is_known_publisher:
+        raise StarletteHTTPException(400, "Unrecognized recall publisher.")
+
+    await process_recall(str(body.url))
+    return JSONResponse({"message": "Recall notice received."})
 
 
 @app.get(f"{API_v1}/")
