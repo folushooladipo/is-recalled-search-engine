@@ -59,7 +59,7 @@ async def process_recall_notice(body: CreateChatBody):
         domain in KNOWN_RECALL_PUBLISHERS and KNOWN_RECALL_PUBLISHERS[domain]
     )
     if not is_known_publisher:
-        raise StarletteHTTPException(400, "Unrecognized recall publisher.")
+        raise StarletteHTTPException(422, "Unrecognized recall publisher.")
 
     await process_recall(str(body.url))
     return JSONResponse({"message": "Recall notice received."})
