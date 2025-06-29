@@ -22,6 +22,7 @@ From the text delimited with three backticks below, extract the following inform
 
 
 async def process_recall(url: str):
+    # TODO: don't do anything if a recall with this same URL exists in the DB.
     google_client = get_google_ai_client()
     async with aiohttp.ClientSession() as session:
         async with session.get(url) as response:
