@@ -1,12 +1,31 @@
 from fastapi import FastAPI, Request
+from contextlib import asynccontextmanager
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from pydantic import BaseModel, HttpUrl, field_validator
 from src.controllers.process_recall import process_recall
+from src.data.cassandra_db_utils import setup_db
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # NOTE: ALL code before the `yield` further below wil run at startup
+    # before any requests are received.
+    print("##### Running startup functions #####")
+    await setup_db()
+
+    # NOTE: ALL code after this `yield` is run on shutdown after
+    # handling any requests it was sent.
+    yield
+    print("##### Executing shutdown functions #####")
+
 
 app = FastAPI(
-    title="is-recalled Backend", version="1.0.0", description="Backend for is-recalled"
+    title="is-recalled Backend",
+    version="0.1.0",
+    description="Backend for is-recalled",
+    lifespan=lifespan,
 )
 
 

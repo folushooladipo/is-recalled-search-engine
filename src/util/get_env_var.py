@@ -3,7 +3,10 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-ALLOWED_ENV_VARS = {"GOOGLE_API_KEY": True}
+ALLOWED_ENV_VARS = {
+    "GOOGLE_API_KEY": True,
+    "RECALL_DATA_KEYSPACE": True,
+}
 
 
 def get_env_var(key: str) -> str:
