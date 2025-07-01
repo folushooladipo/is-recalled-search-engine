@@ -5,7 +5,11 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from pydantic import BaseModel, HttpUrl, field_validator
 from src.controllers.process_recall import process_recall
-from src.data.cassandra_db_utils import setup_db
+from src.data.postgres_db_utils import DB_POOL_APP_KEY, setup_pg_db
+from asyncpg.pool import Pool
+
+
+server_wide_values: dict[str, any] = {}
 
 
 @asynccontextmanager
@@ -13,7 +17,8 @@ async def lifespan(app: FastAPI):
     # NOTE: ALL code before the `yield` further below wil run at startup
     # before any requests are received.
     print("##### Running startup functions #####")
-    await setup_db()
+    db_connection_pool: Pool = await setup_pg_db()
+    server_wide_values[DB_POOL_APP_KEY] = db_connection_pool
 
     # NOTE: ALL code after this `yield` is run on shutdown after
     # handling any requests it was sent.
@@ -52,6 +57,11 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
 API_v1 = "/api/v1"
 
 
+@app.get(f"{API_v1}/")
+async def root():
+    return {"message": "Hello World"}
+
+
 class CreateChatBody(BaseModel):
     url: HttpUrl
 
@@ -78,7 +88,7 @@ async def process_recall_notice(body: CreateChatBody):
     if not is_known_publisher:
         raise StarletteHTTPException(422, "Unrecognized recall publisher.")
 
-    await process_recall(str(body.url))
+    await process_recall(server_wide_values[DB_POOL_APP_KEY], str(body.url))
     return JSONResponse({"message": "Recall notice received."})
 
 

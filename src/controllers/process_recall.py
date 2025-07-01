@@ -1,11 +1,11 @@
 from src.ai.google_ai import get_google_ai_client
 from fastapi.responses import JSONResponse
+from datetime import date
 import json
-
+from asyncpg.pool import Pool
 import aiohttp
 from html2text import html2text
-
-from src.data.cassandra_db_utils import get_session_for_recall_data_keyspace
+from src.util.filter_utm_query_params import filter_utm_query_params
 
 
 RECALL_EXTRACTION_PROMPT_PREFIX = """
@@ -21,11 +21,12 @@ From the text delimited with three backticks below, extract the following inform
 """
 
 
-async def process_recall(url: str):
+async def process_recall(db_connection_pool: Pool, url: str):
     # TODO: don't do anything if a recall with this same URL exists in the DB.
     google_client = get_google_ai_client()
+    cleaned_url = filter_utm_query_params(url)
     async with aiohttp.ClientSession() as session:
-        async with session.get(url) as response:
+        async with session.get(cleaned_url) as response:
             html_response = await response.text()
             md = html2text(html=html_response)
 
@@ -50,30 +51,24 @@ async def process_recall(url: str):
         print(f"Failed to parse LLM's response as JSON because: {e}")
         return JSONResponse({"error": "Internal server error"}, status_code=500)
 
-    db_session = get_session_for_recall_data_keyspace()
-
     product_categories = ai_json_response["product_categories"]
-    stringified_product_categories = (
-        ",".join(product_categories)
-        if product_categories is list
-        else str(product_categories)
-    )
+    recall_date = date.fromisoformat(ai_json_response["recall_date"])
+    stringified_product_categories = json.dumps(product_categories)
 
-    query = """
-INSERT INTO recall_notice (id, created_at, product_name, product_manufacturer, product_categories, recall_date, recall_publisher, recall_summary, recall_description, original_recall_url, original_recall_as_markdown)
-VALUES (uuid(), toTimestamp(now()), %s, %s, %s, %s, %s, %s, %s, %s, %s)
+    async with db_connection_pool.acquire() as connection:
+        query = """
+INSERT INTO recall_notice (product_name, product_manufacturer, product_categories, recall_date, recall_publisher, recall_summary, recall_description, original_recall_url, original_recall_as_markdown)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
 """
-    db_session.execute(
-        query,
-        [
+        await connection.execute(
+            query,
             ai_json_response["product_name"],
             ai_json_response["product_manufacturer"],
             stringified_product_categories,
-            ai_json_response["recall_date"],
+            recall_date,
             ai_json_response["recall_publisher"],
             ai_json_response["recall_summary"],
             ai_json_response["recall_description"],
-            url,
+            cleaned_url,
             md,
-        ],
-    )
+        )

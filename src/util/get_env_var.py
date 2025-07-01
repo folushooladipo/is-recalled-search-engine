@@ -5,7 +5,13 @@ load_dotenv()
 
 ALLOWED_ENV_VARS = {
     "GOOGLE_API_KEY": True,
-    "RECALL_DATA_KEYSPACE": True,
+
+    "DEFAULT_PG_DATABASE": True,
+    "RECALL_DATA_PG_DATABASE": True,
+    "PG_HOST": True,
+    "PG_PORT": True,
+    "PG_USERNAME": True,
+    "PG_PASSWORD": True,
 }
 
 
