@@ -14,3 +14,16 @@ Python-based backend for the is-recalled-app
 ```bash
 docker-compose up
 ```
+
+## Sample curl Requests
+- Get a list of recalls:
+```bash
+curl "http://localhost:8000/api/v1/recalls?limit=2"
+```
+- Save a recall notice from a a known recall publisher:
+```bash
+curl "http://localhost:8000/api/v1/recall" \
+  -H 'Content-Type: application/json' \
+  -X POST \
+-d '{"url": "https://www.gov.uk/product-safety-alerts-reports-recalls/product-safety-report-charger-supplied-with-chentiaxia-electric-wrench-2506-0128"}'
+```

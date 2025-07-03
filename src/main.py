@@ -1,3 +1,4 @@
+from typing import Optional
 from fastapi import FastAPI, Request
 from contextlib import asynccontextmanager
 from fastapi.exceptions import RequestValidationError
@@ -7,6 +8,7 @@ from pydantic import BaseModel, HttpUrl, field_validator
 from src.controllers.process_recall import process_recall
 from src.data.postgres_db_utils import DB_POOL_APP_KEY, setup_pg_db
 from asyncpg.pool import Pool
+from src.controllers.get_recalls import get_recall_notices
 
 
 server_wide_values: dict[str, any] = {}
@@ -92,6 +94,55 @@ async def process_recall_notice(body: CreateChatBody):
     return JSONResponse({"message": "Recall notice received."})
 
 
-@app.get(f"{API_v1}/")
-async def root():
-    return {"message": "Hello World"}
+@app.get(
+    f"{API_v1}/recalls",
+    summary="Get recall notices",
+    description="Get a list of recall notices with filtering, sorting, and pagination.",
+)
+async def get_recalls(
+    categories: Optional[str] = None,
+    publisher: Optional[str] = None,
+    sort_by: str = "recall_date",
+    sort_direction: str = "desc",
+    limit: int = 10,
+    offset: int = 0,
+):
+    """
+    Get recall notices with optional filtering, sorting, and pagination.
+
+    Query Parameters:
+    - categories: Filter by product categories (optional)
+    - publisher: Filter by recall publisher (optional)
+    - sort_by: Field to sort by - recall_date, created_at, or product_name (default: recall_date)
+    - sort_direction: Sort order - asc or desc (default: desc)
+    - limit: Number of records to return (default: 10, max: 100)
+    - offset: Number of records to skip (default: 0)
+    """
+    # Validate limit
+    if limit > 100:
+        limit = 100
+    elif limit < 1:
+        limit = 10
+
+    # Validate offset
+    if offset < 0:
+        offset = 0
+
+    product_categories = categories.split(",") if categories else None
+
+    recall_notices = await get_recall_notices(
+        server_wide_values[DB_POOL_APP_KEY],
+        product_categories=product_categories,
+        recall_publisher=publisher,
+        sort_by=sort_by,
+        sort_direction=sort_direction,
+        limit=limit,
+        offset=offset,
+    )
+
+    return {
+        "recalls": recall_notices,
+        "count": len(recall_notices),
+        "limit": limit,
+        "offset": offset,
+    }
