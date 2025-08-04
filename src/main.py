@@ -64,7 +64,7 @@ async def root():
     return {"message": "Hello World"}
 
 
-class CreateChatBody(BaseModel):
+class CreateRecallBody(BaseModel):
     url: HttpUrl
 
     @field_validator("url")
@@ -82,7 +82,7 @@ KNOWN_RECALL_PUBLISHERS = {"www.gov.uk": True, "recalls-rappels.canada.ca": True
     summary="Process a recall notice",
     description="Process a recall notice from a reputable organization.",
 )
-async def process_recall_notice(body: CreateChatBody):
+async def process_recall_notice(body: CreateRecallBody):
     domain = body.url.host
     is_known_publisher = (
         domain in KNOWN_RECALL_PUBLISHERS and KNOWN_RECALL_PUBLISHERS[domain]
