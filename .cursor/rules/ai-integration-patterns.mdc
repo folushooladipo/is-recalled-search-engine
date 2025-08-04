@@ -1,0 +1,34 @@
+# AI Integration Patterns for Recall Processing
+
+## Google AI Client Usage
+- Use [src/ai/google_ai.py](mdc:src/ai/google_ai.py) for Google AI client initialization
+- Structure prompts clearly with delimiters for content extraction
+- Handle AI response parsing with proper error handling for JSON decoding
+
+## Prompt Engineering
+- Use structured prompts with clear instructions for data extraction
+- Include examples of expected output format (JSON)
+- Validate AI responses before processing to ensure data quality
+
+## Content Processing Pipeline
+1. Clean URLs using [src/util/filter_utm_query_params.py](mdc:src/util/filter_utm_query_params.py)
+2. Fetch HTML content using aiohttp
+3. Convert HTML to markdown using html2text
+4. Send to AI for structured extraction
+5. Parse JSON response and validate required fields
+6. Store extracted data in PostgreSQL
+
+## Error Handling for AI Responses
+- Wrap JSON parsing in try-catch blocks
+- Provide fallback behavior for malformed AI responses
+- Log AI processing errors for debugging
+- Return appropriate HTTP status codes for AI processing failures
+
+## Data Validation
+- Validate extracted dates using `date.fromisoformat()`
+- Ensure required fields are present in AI response
+- Handle missing or malformed data gracefully
+description:
+globs:
+alwaysApply: false
+---

@@ -1,0 +1,37 @@
+# Database Patterns and PostgreSQL Usage
+
+## Connection Pooling
+- Use asyncpg connection pools for efficient database connections
+- Store pool in application state via `server_wide_values`
+- Access pool using `DB_POOL_APP_KEY` constant from [src/data/postgres_db_utils.py](mdc:src/data/postgres_db_utils.py)
+
+## Database Setup
+- Create database if it doesn't exist during application startup
+- Use `CREATE TABLE IF NOT EXISTS` for schema initialization
+- Store JSON data as JSONB for better performance and querying
+
+## Query Patterns
+- Use parameterized queries with `$1, $2, ...` placeholders
+- Execute queries within connection context: `async with db_connection_pool.acquire() as connection`
+- Use `await connection.execute()` for INSERT/UPDATE/DELETE
+- Use `await connection.fetch()` for SELECT queries
+
+## Data Types
+- Store dates as `DATE` type for recall dates
+- Store JSON arrays as `JSONB` for product categories
+- Use `VARCHAR(255)` for string fields with reasonable limits
+- Use `TEXT` for longer content like descriptions and markdown
+
+## Environment Configuration
+- Use environment variables for all database connection parameters
+- Required variables: `RECALL_DATA_PG_DATABASE`, `DEFAULT_PG_DATABASE`, `PG_HOST`, `PG_PORT`, `PG_USERNAME`, `PG_PASSWORD`
+- Access via `get_env_var()` utility function
+
+## Error Handling
+- Handle connection errors gracefully
+- Validate database operations before committing
+- Use transactions for multi-step operations when needed
+description:
+globs:
+alwaysApply: false
+---

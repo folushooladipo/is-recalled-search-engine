@@ -1,0 +1,46 @@
+# API Design Patterns and FastAPI Best Practices
+
+## FastAPI Application Structure
+- Use lifespan context manager for startup/shutdown operations
+- Register exception handlers for consistent error responses
+- Use Pydantic models for request/response validation
+- Implement proper status codes and response schemas
+
+## Endpoint Design
+- Use descriptive endpoint paths: `/api/v1/recall`, `/api/v1/recalls`
+- Include summary and description for OpenAPI documentation
+- Use proper HTTP methods: POST for creation, GET for retrieval, PATCH for update and DELETE deletions
+- Implement query parameters for filtering and pagination
+
+## Request Validation
+- Use Pydantic models with field validators for input validation
+- Validate URLs with `HttpUrl` type and custom validators
+- Implement business logic validation (e.g., known publishers)
+- Return appropriate HTTP status codes for validation errors
+
+## Response Patterns
+- Return consistent JSON response structures
+- Include metadata like count, limit, offset for paginated responses
+- Use proper status codes: 200 for success, 204 for no content, 400 for bad request, 422 for validation errors
+
+## Error Handling
+- Use FastAPI exception handlers for HTTP exceptions
+- Implement custom validation error handlers
+- Return structured error responses with details
+- Log errors appropriately for debugging
+
+## Security Considerations
+- Validate input URLs and check against known publishers
+- Use HTTPS validation for external URLs
+- Implement rate limiting if needed
+- Sanitize user inputs before processing
+
+## Documentation
+- Use FastAPI's automatic OpenAPI documentation
+- Include detailed docstrings for complex endpoints
+- Document query parameters and their effects
+- Provide examples in endpoint descriptions
+description:
+globs:
+alwaysApply: false
+---

@@ -1,0 +1,35 @@
+# Python Coding Standards for FastAPI Backend
+
+## Import Organization
+- Use absolute imports for internal modules: `from src.controllers.process_recall import process_recall`
+- Group imports: standard library, third-party, local imports
+- Use type hints consistently: `async def process_recall(db_connection_pool: Pool, url: str)`
+
+## Async/Await Patterns
+- Use `async def` for all endpoint handlers and database operations
+- Use `await` for all async operations (database queries, HTTP requests, AI calls)
+- Use connection pooling for database operations: `async with db_connection_pool.acquire() as connection`
+
+## Error Handling
+- Use FastAPI exception handlers for HTTP exceptions and validation errors
+- Handle JSON parsing errors gracefully in AI response processing
+- Validate input parameters before database operations
+
+## Database Operations
+- Use parameterized queries to prevent SQL injection
+- Use `asyncpg` for PostgreSQL operations
+- Store JSON data as JSONB in PostgreSQL for better performance
+
+## API Design
+- Use Pydantic models for request/response validation
+- Return consistent JSON responses with proper status codes
+- Use descriptive endpoint summaries and descriptions
+- Implement proper pagination for list endpoints
+
+## Environment Variables
+- Use the `get_env_var` utility function for all environment variable access
+- Validate required environment variables at startup
+description:
+globs:
+alwaysApply: false
+---

@@ -1,0 +1,35 @@
+# Is-Recalled Backend Project Structure
+
+This is a FastAPI-based backend for processing and retrieving product recall notices. The main entry point is [src/main.py](mdc:src/main.py), which sets up the FastAPI application with database connection pooling.
+
+## Key Components
+
+### Main Application
+- [src/main.py](mdc:src/main.py) - FastAPI application with lifespan management, exception handlers, and API endpoints
+- [requirements.txt](mdc:requirements.txt) - Python dependencies including FastAPI, asyncpg, and Google AI
+- [compose.yaml](mdc:compose.yaml) - Docker Compose configuration for Cassandra database
+
+### Controllers
+- [src/controllers/process_recall.py](mdc:src/controllers/process_recall.py) - Handles recall notice processing with AI extraction
+- [src/controllers/get_recalls.py](mdc:src/controllers/get_recalls.py) - Retrieves recall notices with filtering and pagination
+
+### Data Layer
+- [src/data/postgres_db_utils.py](mdc:src/data/postgres_db_utils.py) - PostgreSQL database setup and connection pooling
+
+### AI Integration
+- [src/ai/google_ai.py](mdc:src/ai/google_ai.py) - Google AI client for processing recall notices
+
+### Utilities
+- [src/util/filter_utm_query_params.py](mdc:src/util/filter_utm_query_params.py) - URL cleaning utilities
+- [src/util/get_env_var.py](mdc:src/util/get_env_var.py) - Environment variable management
+
+## API Endpoints
+- `POST /api/v1/recall` - Process a recall notice from a URL
+- `GET /api/v1/recalls` - Retrieve recall notices with filtering and pagination
+
+## Database Schema
+The `recall_notice` table stores extracted recall information including product details, recall dates, and AI-processed content.
+description:
+globs:
+alwaysApply: false
+---
