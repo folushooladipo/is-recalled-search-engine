@@ -1,4 +1,5 @@
-from typing import Optional
+import asyncio
+from typing import Optional, List
 from fastapi import FastAPI, Request
 from contextlib import asynccontextmanager
 from fastapi.exceptions import RequestValidationError
@@ -47,6 +48,7 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
 
     error_details: dict[str, str] = []
     for error in errors:
+        print("error loc", error["loc"])
         key = ".".join(map(error["loc"], str))
         value = error["msg"]
         error_details.append({key: value})
@@ -78,7 +80,7 @@ KNOWN_RECALL_PUBLISHERS = {"www.gov.uk": True, "recalls-rappels.canada.ca": True
 
 @app.post(
     f"{API_v1}/recall",
-    status_code=204,
+    status_code=200,
     summary="Process a recall notice",
     description="Process a recall notice from a reputable organization.",
 )
@@ -90,8 +92,90 @@ async def process_recall_notice(body: CreateRecallBody):
     if not is_known_publisher:
         raise StarletteHTTPException(422, "Unrecognized recall publisher.")
 
+    # TODO: should I run this in the background using FastAPI's Background Tasks feature? If I do, change the response code for the request to 204 Accepted
+    # https://fastapi.tiangolo.com/advanced/background-tasks/
     await process_recall(server_wide_values[DB_POOL_APP_KEY], str(body.url))
     return JSONResponse({"message": "Recall notice received."})
+
+
+MAX_URLS_PER_BATCH = 20
+
+
+async def process_batched_recall_url(url: HttpUrl):
+    domain = url.host
+    is_known_publisher = (
+        domain in KNOWN_RECALL_PUBLISHERS and KNOWN_RECALL_PUBLISHERS[domain]
+    )
+    if not is_known_publisher:
+        return {
+            "error": "Unrecognized recall publisher.",
+            "metadata": {"url": str(url)},
+        }
+
+    # TODO: should I run this in the background using FastAPI's Background Tasks feature? If I do, change the response code for the request to 204 Accepted
+    # https://fastapi.tiangolo.com/advanced/background-tasks/
+    await process_recall(server_wide_values[DB_POOL_APP_KEY], str(url))
+    return {"message": "Recall notice received.", "metadata": {"url": str(url)}}
+
+
+class CreateRecallsByBatchBody(BaseModel):
+    urls: List[HttpUrl]
+
+    @field_validator("urls")
+    def check_urls(cls, urls: List[HttpUrl]):
+        url_count = len(urls)
+
+        if url_count == 0:
+            raise ValueError("No URLs were sent for processing.")
+
+        if url_count > MAX_URLS_PER_BATCH:
+            raise ValueError(
+                f"Too many URLs were sent for processing. Max {MAX_URLS_PER_BATCH} URLs allowed. Sent: {str(url_count)}"
+            )
+
+        for url in urls:
+            if url.scheme != "https":
+                raise ValueError(f"URL must use HTTPS. Faulty URL: {str(url)}")
+
+        return urls
+
+
+@app.post(
+    f"{API_v1}/batch/recall",
+    status_code=200,
+    summary="Process a batch of recall notices",
+    description=f"Process a batch of recall notices from a list of URLs (max {MAX_URLS_PER_BATCH} URLs).",
+)
+async def process_recall_notices_batch(body: CreateRecallsByBatchBody):
+    futures = []
+    for url in body.urls:
+        futures.append(process_batched_recall_url(url))
+    results = await asyncio.gather(*futures, return_exceptions=True)
+
+    successful: list[dict] = []
+    failed: list[dict] = []
+    processed_urls: dict[str, bool] = {}
+    for result in results:
+        if isinstance(result, Exception):
+            print(f"Error: {str(result)}")
+        elif isinstance(result, dict) and "error" not in result:
+            successful.append(result)
+            processed_urls[result["metadata"]["url"]] = True
+        else:
+            failed.append(result)
+            processed_urls[result["metadata"]["url"]] = True
+
+    for url in body.urls:
+        full_url = str(url)
+        if full_url not in processed_urls:
+            failed.append({"error": "Unknown error.", "metadata": {"url": full_url}})
+
+    return JSONResponse(
+        {
+            "successful": successful,
+            "failed": failed,
+        }
+    )
 
 
 @app.get(
