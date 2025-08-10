@@ -230,3 +230,14 @@ async def get_recalls(
         "limit": limit,
         "offset": offset,
     }
+
+
+# TODO: add this endpoint
+# @app.get(
+#     f'{API_v1}/recall/{"{recall_id}"}',
+#     summary="Get a recall notice by ID",
+#     description="Get a recall notice by its unique identifier.",
+# )
+# async def get_recall_by_id(recall_id: str):
+#     recall_notice = await get_recall_notice_by_id(server_wide_values[DB_POOL_APP_KEY], recall_id)
+#     return recall_notice
