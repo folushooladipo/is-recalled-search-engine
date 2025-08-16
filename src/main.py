@@ -6,6 +6,9 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from pydantic import BaseModel, HttpUrl, field_validator
+from src.controllers.use_text_to_search_semantically import (
+    use_text_to_search_semantically,
+)
 from src.controllers.process_recall import process_recall
 from src.data.postgres_db_utils import DB_POOL_APP_KEY, setup_pg_db
 from asyncpg.pool import Pool
@@ -241,3 +244,41 @@ async def get_recalls(
 # async def get_recall_by_id(recall_id: str):
 #     recall_notice = await get_recall_notice_by_id(server_wide_values[DB_POOL_APP_KEY], recall_id)
 #     return recall_notice
+
+
+# TODO: review these ideas.
+# - When saving recall notices, create vector representations of the Markdown for the original recall notice AND the product name we extracted from it, and store BOTH of those representations in sepatate columns Postgres.
+# - For "smart" search, issue a query where:
+# -- if description is specified, semantically search the vectorized recall column.
+# -- if product_name is specified, semantically search the vectorized title column.
+# -- return the number of results requested by `limit`.
+
+
+class SearchRecallsBody(BaseModel):
+    product_name: Optional[str] = None
+    product_manufacturer: Optional[str] = None
+    query: str
+
+    limit: int = 10
+    offset: int = 0
+
+
+@app.post(
+    f"{API_v1}/recall/search/smart",
+    summary="Search for exact or very similar recall notices",
+    description="Search for recall notices by product name, or using semantic search.",
+)
+def search_recalls(body: SearchRecallsBody):
+    results = use_text_to_search_semantically(
+        body.query,
+        product_name=body.product_name,
+        product_manufacturer=body.product_manufacturer,
+        limit=body.limit,
+    )
+
+    return JSONResponse(
+        {
+            "message": "Search successfully conducted.",
+            "results": results,
+        }
+    )

@@ -1,3 +1,4 @@
+from src.ai.get_embedding_for_text import get_embedding_for_text
 from src.ai.google_ai import get_google_ai_client
 from fastapi.responses import JSONResponse
 from datetime import date
@@ -5,7 +6,9 @@ import json
 from asyncpg.pool import Pool
 import aiohttp
 from html2text import html2text
+from src.data.qdrant_db_utils import get_qdrant_client
 from src.util.filter_utm_query_params import filter_utm_query_params
+from qdrant_client.models import PointStruct
 
 
 RECALL_EXTRACTION_PROMPT_PREFIX = """
@@ -25,6 +28,7 @@ async def process_recall(db_connection_pool: Pool, url: str):
     # TODO: don't do anything if a recall with this same URL exists in the DB.
     google_client = get_google_ai_client()
     cleaned_url = filter_utm_query_params(url)
+    # TODO: try this data extraction step 2-3 tines before returning a 500 error.
     async with aiohttp.ClientSession() as session:
         async with session.get(cleaned_url) as response:
             html_response = await response.text()
@@ -72,3 +76,29 @@ VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
             cleaned_url,
             md,
         )
+
+    # Store embedding vector in Qdrant with metadata
+    qdrant_client = get_qdrant_client()
+    point_id = qdrant_client.count("recall_collection").count + 1
+
+    # Extract the embedding vector
+    embedding_for_md = get_embedding_for_text(md)
+
+    qdrant_client.upsert(
+        collection_name="recall_collection",
+        points=[
+            PointStruct(
+                id=point_id,
+                vector=embedding_for_md,
+                payload={
+                    "product_name": ai_json_response["product_name"],
+                    "product_manufacturer": ai_json_response["product_manufacturer"],
+                    "recall_summary": ai_json_response["recall_summary"],
+                    "recall_description": ai_json_response["recall_description"],
+                    "recall_url": cleaned_url,
+                    "recall_date": ai_json_response["recall_date"],
+                    "product_categories": product_categories,
+                },
+            )
+        ],
+    )
