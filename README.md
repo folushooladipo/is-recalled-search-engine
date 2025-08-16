@@ -5,11 +5,11 @@ Python-based backend for the is-recalled-app
 - Python 3.13+.
 - [FastAPI](https://fastapi.tiangolo.com/)
 - [Google Gemini](https://ai.google.dev/gemini-api/docs/quickstart)
-- [Docker](https://www.docker.com/) and [docker-compose](https://docs.docker.com/compose/): for now, mostly intended for local development. Helps to create a local Postgres database by installing Docker Desktop and running `docker-compose up` in the root of the directory. (TODO: update compose.yaml to spin up Postgres containers instead of Cassandra clusters.)
+- [Docker](https://www.docker.com/) and [docker-compose](https://docs.docker.com/compose/): for now, mostly intended for local development. You can create a local Postgres database by installing Docker Desktop and running `docker-compose up` in the root of the directory. (TODO: update compose.yaml to spin up Postgres containers.)
 
 ## Setup Instructions
 - `source ./.venv/bin/activate`
-- Download and setup a local Cassandra cluster. Or just use docker-compose locally and run:
+- Download and setup Postgres. TODO: Or just use docker-compose locally and run:
 ```bash
 docker-compose up
 ```

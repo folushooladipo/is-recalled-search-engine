@@ -7,7 +7,7 @@ This is a FastAPI-based backend for processing and retrieving product recall not
 ### Main Application
 - [src/main.py](mdc:src/main.py) - FastAPI application with lifespan management, exception handlers, and API endpoints
 - [requirements.txt](mdc:requirements.txt) - Python dependencies including FastAPI, asyncpg, and Google AI
-- [compose.yaml](mdc:compose.yaml) - Docker Compose configuration for Cassandra database
+- [compose.yaml](mdc:compose.yaml) - Docker Compose configuration for various services
 
 ### Controllers
 - [src/controllers/process_recall.py](mdc:src/controllers/process_recall.py) - Handles recall notice processing with AI extraction
