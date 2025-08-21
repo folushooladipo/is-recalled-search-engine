@@ -102,3 +102,5 @@ VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
             )
         ],
     )
+
+    # TODO: Store in Milvus too. Randomly choose between it and Qdrant, and store in Postgres the vector DB where a recall's embedding is stored.

@@ -24,7 +24,8 @@ def use_text_to_search_semantically(
     search_results = qdrant_client.search(
         collection_name=QDRANT_COLLECTION_NAME,
         query_vector=embedding_for_query,
-        query_filter=query_filter,
+        # query_filter=query_filter,
+        score_threshold=0.75,
         limit=limit,
     )
 

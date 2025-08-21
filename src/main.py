@@ -13,6 +13,7 @@ from src.controllers.process_recall import process_recall
 from src.data.postgres_db_utils import DB_POOL_APP_KEY, setup_pg_db
 from asyncpg.pool import Pool
 from src.controllers.get_recalls import get_recall_notices
+from src.data.qdrant_db_utils import get_qdrant_client
 
 
 server_wide_values: dict[str, any] = {}
@@ -30,6 +31,7 @@ async def lifespan(app: FastAPI):
     # handling any requests it was sent.
     yield
     print("##### Executing shutdown functions #####")
+    get_qdrant_client().close()
 
 
 app = FastAPI(
