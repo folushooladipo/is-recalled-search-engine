@@ -1,4 +1,5 @@
 import asyncio
+from random import randint
 from typing import Optional, List
 from fastapi import FastAPI, Request
 from contextlib import asynccontextmanager
@@ -6,14 +7,18 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from pydantic import BaseModel, HttpUrl, field_validator
-from src.controllers.use_text_to_search_semantically import (
-    use_text_to_search_semantically,
+from src.controllers.use_qdrant_for_semantic_text_search import (
+    use_qdrant_for_semantic_text_search,
+)
+from src.controllers.use_milvus_for_semantic_text_search import (
+    use_milvus_for_semantic_text_search,
 )
 from src.controllers.process_recall import process_recall
 from src.data.postgres_db_utils import DB_POOL_APP_KEY, setup_pg_db
 from asyncpg.pool import Pool
 from src.controllers.get_recalls import get_recall_notices
 from src.data.qdrant_db_utils import get_qdrant_client
+from src.data.milvus_db_utils import close_milvus_connection
 
 
 server_wide_values: dict[str, any] = {}
@@ -32,6 +37,7 @@ async def lifespan(app: FastAPI):
     yield
     print("##### Executing shutdown functions #####")
     get_qdrant_client().close()
+    close_milvus_connection()
 
 
 app = FastAPI(
@@ -249,7 +255,7 @@ async def get_recalls(
 
 
 # TODO: review these ideas.
-# - When saving recall notices, create vector representations of the Markdown for the original recall notice AND the product name we extracted from it, and store BOTH of those representations in sepatate columns Postgres.
+# - When saving recall notices, create vector representations of the Markdown for the original recall notice AND the product name we extracted from it, and store BOTH of those representations in sepatate columns Postgres. The aim is being if the notice's vector is less similar to the short product_name, the product name's vector might be more similar. This will require some shared key between the two vectors though, e.g. the link of the recall notice or some ID we generate.
 # - For "smart" search, issue a query where:
 # -- if description is specified, semantically search the vectorized recall column.
 # -- if product_name is specified, semantically search the vectorized title column.
@@ -257,8 +263,6 @@ async def get_recalls(
 
 
 class SearchRecallsBody(BaseModel):
-    product_name: Optional[str] = None
-    product_manufacturer: Optional[str] = None
     query: str
 
     limit: int = 10
@@ -271,12 +275,19 @@ class SearchRecallsBody(BaseModel):
     description="Search for recall notices by product name, or using semantic search.",
 )
 def search_recalls(body: SearchRecallsBody):
-    results = use_text_to_search_semantically(
-        body.query,
-        product_name=body.product_name,
-        product_manufacturer=body.product_manufacturer,
-        limit=body.limit,
-    )
+    random_number = randint(0, 1)
+    results: list[dict] = []
+    # TODO: make these calls asynchronous, and then search_recalls itself.
+    if random_number == 0:
+        results = use_qdrant_for_semantic_text_search(
+            body.query,
+            limit=body.limit,
+        )
+    else:
+        results = use_milvus_for_semantic_text_search(
+            body.query,
+            limit=body.limit,
+        )
 
     return JSONResponse(
         {

@@ -7,6 +7,7 @@ from asyncpg.pool import Pool
 import aiohttp
 from html2text import html2text
 from src.data.qdrant_db_utils import get_qdrant_client
+from src.data.milvus_db_utils import get_milvus_collection
 from src.util.filter_utm_query_params import filter_utm_query_params
 from qdrant_client.models import PointStruct
 
@@ -81,7 +82,6 @@ VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
     qdrant_client = get_qdrant_client()
     point_id = qdrant_client.count("recall_collection").count + 1
 
-    # Extract the embedding vector
     embedding_for_md = get_embedding_for_text(md)
 
     qdrant_client.upsert(
@@ -103,4 +103,21 @@ VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
         ],
     )
 
-    # TODO: Store in Milvus too. Randomly choose between it and Qdrant, and store in Postgres the vector DB where a recall's embedding is stored.
+    # Store embedding vector in Milvus with metadata
+    milvus_collection = get_milvus_collection()
+
+    milvus_data = [
+        [embedding_for_md],  # vector
+        [ai_json_response["product_name"]],  # product_name
+        [ai_json_response["product_manufacturer"]],  # product_manufacturer
+        [ai_json_response["recall_summary"]],  # recall_summary
+        [ai_json_response["recall_description"]],  # recall_description
+        [cleaned_url],  # recall_url
+        [ai_json_response["recall_date"]],  # recall_date
+        [json.dumps(product_categories)],  # product_categories (as JSON string)
+    ]
+    
+    milvus_collection.insert(milvus_data)
+    milvus_collection.flush()
+
+    # TODO: Randomly choose between Qdrant and Milvus, and store in Postgres the vector DB where a recall's embedding is stored.

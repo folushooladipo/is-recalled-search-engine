@@ -1,4 +1,5 @@
 from src.ai.google_ai import get_google_ai_client
+from src.util.constants import DEFAULT_VECTOR_DIMENSION
 
 
 def get_embedding_for_text(text_to_embed: str):
@@ -9,7 +10,7 @@ def get_embedding_for_text(text_to_embed: str):
         contents=text_to_embed,
         config={
             # "auto_truncate": False, # NOT supported in Gemini models.
-            "output_dimensionality": 768,
+            "output_dimensionality": DEFAULT_VECTOR_DIMENSION,
             "task_type": "SEMANTIC_SIMILARITY",
         },
     )

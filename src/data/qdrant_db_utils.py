@@ -2,6 +2,8 @@ from qdrant_client import QdrantClient
 from qdrant_client.models import Distance, VectorParams
 from typing import Union
 
+from src.util.constants import DEFAULT_VECTOR_DIMENSION
+
 
 QDRANT_DB_PATH = ".vector_db/qdrant"
 QDRANT_COLLECTION_NAME = "recall_collection"
@@ -21,7 +23,9 @@ def __init_client__():
         # Collection doesn't exist, create it
         qdrant_client.create_collection(
             collection_name=QDRANT_COLLECTION_NAME,
-            vectors_config=VectorParams(size=768, distance=Distance.COSINE),
+            vectors_config=VectorParams(
+                size=DEFAULT_VECTOR_DIMENSION, distance=Distance.COSINE
+            ),
         )
 
 

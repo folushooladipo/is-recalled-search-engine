@@ -12,6 +12,9 @@ ALLOWED_ENV_VARS = {
     "PG_PORT": True,
     "PG_USERNAME": True,
     "PG_PASSWORD": True,
+    
+    "MILVUS_HOST": True,
+    "MILVUS_PORT": True,
 }
 
 
