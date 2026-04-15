@@ -15,6 +15,10 @@ ALLOWED_ENV_VARS = {
     
     "MILVUS_HOST": True,
     "MILVUS_PORT": True,
+    
+    "OTEL_SERVICE_NAME": True,
+    "OTEL_EXPORTER_OTLP_ENDPOINT": True,
+    "OTEL_RESOURCE_ATTRIBUTES": True,
 }
 
 

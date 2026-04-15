@@ -19,6 +19,7 @@ from asyncpg.pool import Pool
 from src.controllers.get_recalls import get_recall_notices
 from src.data.qdrant_db_utils import get_qdrant_client
 from src.data.milvus_db_utils import close_milvus_connection
+from src.util.otel_instrumentation import get_tracer, setup_otel_instrumentation
 
 
 server_wide_values: dict[str, any] = {}
@@ -29,6 +30,8 @@ async def lifespan(app: FastAPI):
     # NOTE: ALL code before the `yield` further below wil run at startup
     # before any requests are received.
     print("##### Running startup functions #####")
+
+    setup_otel_instrumentation(app)
     db_connection_pool: Pool = await setup_pg_db()
     server_wide_values[DB_POOL_APP_KEY] = db_connection_pool
 
@@ -275,23 +278,44 @@ class SearchRecallsBody(BaseModel):
     description="Search for recall notices by product name, or using semantic search.",
 )
 def search_recalls(body: SearchRecallsBody):
-    random_number = randint(0, 1)
-    results: list[dict] = []
-    # TODO: make these calls asynchronous, and then search_recalls itself.
-    if random_number == 0:
-        results = use_qdrant_for_semantic_text_search(
-            body.query,
-            limit=body.limit,
+    tracer = get_tracer("smart_search_recalls")
+    
+    with tracer.start_as_current_span("search_recalls") as span:
+        # Add attributes to the span
+        span.set_attribute("search.query", body.query)
+        span.set_attribute("search.limit", body.limit)
+        span.set_attribute("search.offset", body.offset)
+        
+        random_number = randint(0, 1)
+        results: list[dict] = []
+        
+        span.set_attribute("search.database", "qdrant" if random_number == 0 else "milvus")
+        
+        # TODO: make these calls asynchronous, and then search_recalls itself.
+        if random_number == 0:
+            with tracer.start_as_current_span("qdrant_smart_search") as qdrant_span:
+                qdrant_span.set_attribute("search.query", body.query)
+                qdrant_span.set_attribute("search.limit", body.limit)
+                results = use_qdrant_for_semantic_text_search(
+                    body.query,
+                    limit=body.limit,
+                )
+                qdrant_span.set_attribute("search.results_count", len(results))
+        else:
+            with tracer.start_as_current_span("milvus_smart_search") as milvus_span:
+                milvus_span.set_attribute("search.query", body.query)
+                milvus_span.set_attribute("search.limit", body.limit)
+                results = use_milvus_for_semantic_text_search(
+                    body.query,
+                    limit=body.limit,
+                )
+                milvus_span.set_attribute("search.results_count", len(results))
+        
+        span.set_attribute("search.results_count", len(results))
+        
+        return JSONResponse(
+            {
+                "message": "Search successfully conducted.",
+                "results": results,
+            }
         )
-    else:
-        results = use_milvus_for_semantic_text_search(
-            body.query,
-            limit=body.limit,
-        )
-
-    return JSONResponse(
-        {
-            "message": "Search successfully conducted.",
-            "results": results,
-        }
-    )
